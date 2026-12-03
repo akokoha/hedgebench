@@ -2,7 +2,8 @@
 
 Run from the repository root::
 
-    uv run python experiments/run_experiments.py --n-paths 500 --seed 524 --output results
+    uv run python experiments/run_experiments.py \
+        --n-paths 500 --seed 524 --output results
 
 Experiments
 -----------
@@ -138,7 +139,9 @@ def path_frame(prices: np.ndarray, start: pd.Timestamp = PATH_START) -> pd.DataF
     ``DT_YEARS`` under the 365-day year used by the engine.
     """
     timestamps = pd.date_range(start, periods=len(prices), freq=f"{STEP_MINUTES}min")
-    return pd.DataFrame({"timestamp": timestamps, "spot": np.asarray(prices, dtype=float)})
+    return pd.DataFrame(
+        {"timestamp": timestamps, "spot": np.asarray(prices, dtype=float)}
+    )
 
 
 def run_batch(
@@ -241,7 +244,9 @@ def plot_cost(summary: pd.DataFrame, output_path: Path) -> Path:
     fig, (ax_rmse, ax_fees) = plt.subplots(1, 2, figsize=(10, 4))
     for strategy, group in summary.groupby("strategy", sort=False):
         ax_rmse.plot(group["fee_bps"], group["rmse"], marker="o", label=strategy)
-        ax_fees.plot(group["fee_bps"], group["mean_total_fees"], marker="o", label=strategy)
+        ax_fees.plot(
+            group["fee_bps"], group["mean_total_fees"], marker="o", label=strategy
+        )
     ax_rmse.set_ylabel("RMSE of terminal hedging error")
     ax_fees.set_ylabel("Mean total fees")
     for ax in (ax_rmse, ax_fees):
@@ -305,7 +310,9 @@ def run_historical(output_dir: Path) -> dict:
             february, config, spec["func"], strategy_name=spec["strategy"]
         )
         results[spec["strategy"]] = result
-        result.history.to_csv(output_dir / f"history_{spec['strategy']}.csv", index=False)
+        result.history.to_csv(
+            output_dir / f"history_{spec['strategy']}.csv", index=False
+        )
 
     summary = pd.DataFrame([summarize_results(r) for r in results.values()])
     summary.to_csv(output_dir / "summary.csv", index=False)
