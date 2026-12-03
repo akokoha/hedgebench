@@ -221,3 +221,10 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# HedgeBench generated outputs and local plotting caches
+/results/
+/.mplconfig/
+data/raw/*.csv
+data/raw/**/*.csv
+.DS_Store
