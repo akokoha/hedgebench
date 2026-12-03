@@ -1,0 +1,39 @@
+{
+  "verified_on": "2026-12-03",
+  "dataset": "Binance spot BTCUSDT 5-minute klines",
+  "purpose": "Candidate underlying-price data for an academic simulation project; not option quotes or order-book data.",
+  "files": [
+    {
+      "file": "BTCUSDT-5m-2025-01.zip",
+      "source_url": "https://data.binance.vision/data/spot/monthly/klines/BTCUSDT/5m/BTCUSDT-5m-2025-01.zip",
+      "bytes": 477793,
+      "rows": 8928,
+      "columns": 12,
+      "has_header": false,
+      "sha256": "4ed2edba26630a98b6ac6102b41dad00e1542640336f0d571c5a7394b39df983",
+      "official_checksum_match": true,
+      "timestamp_unit": "microseconds",
+      "first_open_utc": "2025-01-01T00:00:00+00:00",
+      "last_open_utc": "2025-01-31T23:55:00+00:00",
+      "duplicate_timestamps": 0,
+      "non_5min_intervals": 0,
+      "ohlc_and_volume_checks_passed": true
+    },
+    {
+      "file": "BTCUSDT-5m-2025-02.zip",
+      "source_url": "https://data.binance.vision/data/spot/monthly/klines/BTCUSDT/5m/BTCUSDT-5m-2025-02.zip",
+      "bytes": 428947,
+      "rows": 8064,
+      "columns": 12,
+      "has_header": false,
+      "sha256": "a4859a5b4ad31f41f3ffad1d9a044154ff529c41983b76432ef3f10981b32415",
+      "official_checksum_match": true,
+      "timestamp_unit": "microseconds",
+      "first_open_utc": "2025-02-01T00:00:00+00:00",
+      "last_open_utc": "2025-02-28T23:55:00+00:00",
+      "duplicate_timestamps": 0,
+      "non_5min_intervals": 0,
+      "ohlc_and_volume_checks_passed": true
+    }
+  ]
+}
