@@ -1,13 +1,12 @@
 """Accounting and replay-timing tests for the engine."""
 
-import sys
 from functools import partial
-from types import ModuleType
 
 import numpy as np
 import pandas as pd
 import pytest
 
+from hedgebench import engine
 from hedgebench.engine import execute_trade, run_backtest, settle_option
 from hedgebench.types import HedgingConfig
 
@@ -22,12 +21,10 @@ def stub_delta(spot, strike, tau, sigma, rate=0.0, option_type="call"):
 
 @pytest.fixture(autouse=True)
 def stub_models(monkeypatch):
-    # Simple stand-in for A's pricing so accounting can be checked by hand.
-    # Integration tests use the real hedgebench.models.
-    models = ModuleType("hedgebench.models")
-    models.bs_price = stub_price
-    models.bs_delta = stub_delta
-    monkeypatch.setitem(sys.modules, "hedgebench.models", models)
+    # Simple pricing so the ledger can be checked by hand; the integration
+    # tests use the real Black-Scholes functions.
+    monkeypatch.setattr(engine, "bs_price", stub_price)
+    monkeypatch.setattr(engine, "bs_delta", stub_delta)
 
 
 def make_path(spots):

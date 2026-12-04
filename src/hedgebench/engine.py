@@ -6,6 +6,7 @@ from numbers import Real
 import numpy as np
 import pandas as pd
 
+from hedgebench.models import bs_delta, bs_price
 from hedgebench.types import BacktestResult, HedgingConfig, Strategy
 
 SECONDS_PER_YEAR = 365 * 24 * 60 * 60
@@ -232,9 +233,6 @@ def run_backtest(
         non-finite or non-positive prices; or if the strategy returns a
         target that is not None and not a finite number in [0, 1].
     """
-    # Imported here so the engine and its docs load before models.py is merged.
-    from hedgebench.models import bs_delta, bs_price
-
     timestamps, spot = _check_path(path)
     n = len(spot) - 1
     seconds_left = (timestamps.iloc[-1] - timestamps).dt.total_seconds()
