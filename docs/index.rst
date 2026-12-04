@@ -36,4 +36,5 @@ API
 
 The README lists the example and experiment commands. CI runs the tests and
 both examples, builds the documentation with warnings as errors, and saves the
-HTML as the ``hedgebench-docs-html`` artifact for 30 days.
+HTML as the ``hedgebench-docs-html`` artifact for 30 days. Pushes to ``main``
+also publish these pages to https://akokoha.github.io/hedgebench/.
