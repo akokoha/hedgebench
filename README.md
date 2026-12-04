@@ -59,7 +59,9 @@ builds are ignored by Git.
 
 CI has `tests` and `docs` jobs for pushes/PRs to `main` and manual runs. The
 tests job runs pytest and both examples. The docs job builds with warnings as
-errors and uploads `hedgebench-docs-html`, retained for 30 days. Full
+errors and uploads `hedgebench-docs-html`, retained for 30 days. Each push to
+`main` also publishes the documentation to GitHub Pages:
+https://akokoha.github.io/hedgebench/ Full
 experiments are not part of PR CI.
 
 ## Local verification
