@@ -1,41 +1,44 @@
-"""End-to-end checks of real strategies and metrics running through the engine."""
+"""End-to-end checks of the real models, data, strategies and metrics in the engine."""
 
-import sys
 from functools import partial
-from types import ModuleType
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
 
-from hedgebench.engine import run_backtest
-from hedgebench.metrics import summarize_results
+from hedgebench.data import estimate_volatility, load_binance_klines
+from hedgebench.engine import SECONDS_PER_YEAR, run_backtest
+from hedgebench.metrics import hedging_rmse, summarize_results
+from hedgebench.models import bs_delta, bs_price, simulate_gbm
 from hedgebench.strategies import band_delta_target, no_hedge_target, periodic_delta_target
 from hedgebench.types import HedgingConfig
 
+DATA = Path(__file__).resolve().parents[1] / "data" / "raw"
+DT_YEARS = 5 / (365 * 24 * 60)
 
-@pytest.fixture(autouse=True)
-def pricing(monkeypatch):
-    # Until models.py is merged, price with a clipped linear delta and a
-    # constant time value. Remove this fixture once the real module exists.
-    try:
-        import hedgebench.models  # noqa: F401
-    except ModuleNotFoundError:
-        models = ModuleType("hedgebench.models")
-        models.bs_price = lambda spot, strike, tau, sigma, **kw: max(spot - strike, 0.0) + 1.0
-        models.bs_delta = lambda spot, strike, tau, sigma, **kw: min(
-            max(0.5 + (spot - strike) / 100.0, 0.0), 1.0
-        )
-        monkeypatch.setitem(sys.modules, "hedgebench.models", models)
+
+def gbm_path(prices):
+    timestamps = pd.date_range("2025-01-01", periods=len(prices), freq="5min", tz="UTC")
+    return pd.DataFrame({"timestamp": timestamps, "spot": prices})
 
 
 @pytest.fixture
 def path():
-    rng = np.random.default_rng(524)
-    steps = rng.normal(0.0, 0.01, size=288)
-    spot = 100.0 * np.exp(np.concatenate([[0.0], np.cumsum(steps)]))
-    timestamps = pd.date_range("2025-02-01", periods=spot.size, freq="5min", tz="UTC")
-    return pd.DataFrame({"timestamp": timestamps, "spot": spot})
+    prices = simulate_gbm(
+        s0=100.0, mu=0.0, sigma=0.6, n_steps=288, dt_years=DT_YEARS, n_paths=1, seed=524
+    )[0]
+    return gbm_path(prices)
+
+
+def test_premium_and_delta_come_from_models(path):
+    result = run_backtest(path, HedgingConfig(100.0, 0.6), no_hedge_target)
+    h = result.history
+    tau = (h["timestamp"].iloc[-1] - h["timestamp"]).dt.total_seconds() / SECONDS_PER_YEAR
+    assert result.initial_premium == pytest.approx(bs_price(100.0, 100.0, tau.iloc[0], 0.6))
+    for i in (0, 100, len(h) - 2):
+        assert h["delta"].iloc[i] == pytest.approx(bs_delta(h["spot"].iloc[i], 100.0, tau.iloc[i], 0.6))
+        assert h["option_value"].iloc[i] == pytest.approx(bs_price(h["spot"].iloc[i], 100.0, tau.iloc[i], 0.6))
 
 
 def test_no_hedge_only_pays_payoff(path):
@@ -77,3 +80,33 @@ def test_fees_reduce_error_for_same_trades(path):
     fees = costly.history["fee"].sum()
     assert fees > 0
     assert costly.hedging_error == pytest.approx(free.hedging_error - fees)
+
+
+def test_frequent_hedging_beats_no_hedge():
+    prices = simulate_gbm(
+        s0=100.0, mu=0.0, sigma=0.6, n_steps=288, dt_years=DT_YEARS, n_paths=40, seed=524
+    )
+    config = HedgingConfig(100.0, 0.6)
+    errors = {"none": [], "every step": []}
+    for row in prices:
+        path = gbm_path(row)
+        errors["none"].append(run_backtest(path, config, no_hedge_target).hedging_error)
+        errors["every step"].append(
+            run_backtest(path, config, partial(periodic_delta_target, every=1)).hedging_error
+        )
+    rmse = {name: hedging_rmse(np.array(values)) for name, values in errors.items()}
+    assert rmse["every step"] < 0.25 * rmse["none"]
+
+
+def test_historical_february_replay():
+    sigma = estimate_volatility(load_binance_klines(DATA / "BTCUSDT-5m-2025-01.zip"))
+    february = load_binance_klines(DATA / "BTCUSDT-5m-2025-02.zip")
+    strike = float(february["spot"].iloc[0])
+    config = HedgingConfig(strike, sigma, fee_rate=0.0005)
+    result = run_backtest(february, config, partial(periodic_delta_target, every=12))
+    h = result.history
+    assert len(h) == len(february)
+    assert h["equity"].iloc[0] == 0.0
+    assert h["position"].iloc[-1] == 0.0
+    assert np.isfinite(h.drop(columns=["timestamp", "delta", "target_position"]).to_numpy()).all()
+    assert result.hedging_error == h["cash"].iloc[-1]
