@@ -21,7 +21,8 @@ from hedgebench.models import simulate_gbm
 from hedgebench.strategies import band_delta_target, no_hedge_target, periodic_delta_target
 from hedgebench.types import HedgingConfig
 
-OUTPUT = Path(__file__).resolve().parents[1] / "results" / "basic_hedging.png"
+REPO_ROOT = Path(__file__).resolve().parents[1]
+OUTPUT = REPO_ROOT / "results" / "basic_hedging.png"
 
 S0 = 100.0
 STRIKE = 100.0
@@ -61,7 +62,7 @@ def main() -> None:
     summary = pd.DataFrame([summarize_results(result) for result in results.values()])
     print(f"Simulated path: {len(path)} prices, final spot {path['spot'].iloc[-1]:.2f}")
     print(summary.to_string(index=False, float_format="{:.4f}".format))
-    print(f"Saved {plot_comparison(results, OUTPUT)}")
+    print(f"Saved {plot_comparison(results, OUTPUT).relative_to(REPO_ROOT)}")
 
 
 if __name__ == "__main__":

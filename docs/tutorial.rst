@@ -106,13 +106,40 @@ strategy.
 ``basic_hedging.py`` simulates one seven-day GBM path on a five-minute grid
 (``s0 = 100``, ``K = 100``, ``sigma = 0.6``, seed 524) and needs no data::
 
-   uv run python examples/basic_hedging.py
+   $ uv run python examples/basic_hedging.py
+   Simulated path: 2017 prices, final spot 113.22
+   strategy_name  initial_premium  hedging_error  total_fees  trade_count  turnover
+        no hedge           3.3139        -9.9055      0.0000            0    0.0000
+    hourly delta           3.3139        -0.2719      0.1887          163  377.3100
+       band 0.05           3.3139        -0.1502      0.1461           26  292.2252
+   Saved results/basic_hedging.png
+
+The call finished in the money, so the unhedged seller lost the payoff of
+13.22 minus the premium of 3.31. Both delta hedges kept the error within
+0.3. The band hedge traded 26 times instead of 163, so it paid less in fees
+and, on this path, also ended closer to zero. One path is an illustration;
+the experiments compare strategies over many paths.
 
 ``historical_demo.py`` estimates volatility from the January 2025 BTCUSDT
 opens in ``data/raw``, then replays February with the strike set to the first
 February open. Expiry is the last February open in the file::
 
-   uv run python examples/historical_demo.py
+   $ uv run python examples/historical_demo.py
+   Sigma from January: 0.5690
+   February path: 8064 prices from 2025-02-01 00:00:00+00:00 to 2025-02-28 23:55:00+00:00
+   Strike: 102429.56, expiry spot: 84488.61
+   strategy_name  initial_premium  hedging_error  total_fees  trade_count    turnover
+        no hedge        6433.4060      6433.4060      0.0000            0      0.0000
+    hourly delta        6433.4060      1301.0689    293.9156          673 587831.1959
+       band 0.05        6433.4060      1465.3964    106.2971           31 212594.1298
+   Saved results/historical_demo.png
+
+BTC fell about 17.5% in February, so the call expired worthless and the
+unhedged seller kept the whole model premium. The hedged accounts held BTC
+while it fell, which cost most of that premium. They still ended positive,
+which is consistent with February's realized volatility (about 54%) being a
+little below the 56.9% used for pricing. This is a single historical path and
+says nothing about which strategy is better on average.
 
 Both scripts save a figure of equity, position and cumulative fees to
 ``results/``, which is not committed.

@@ -54,7 +54,7 @@ def main() -> None:
     print(f"Strike: {strike:.2f}, expiry spot: {path['spot'].iloc[-1]:.2f}")
     summary = pd.DataFrame([summarize_results(result) for result in results.values()])
     print(summary.to_string(index=False, float_format="{:.4f}".format))
-    print(f"Saved {plot_comparison(results, OUTPUT)}")
+    print(f"Saved {plot_comparison(results, OUTPUT).relative_to(REPO_ROOT)}")
 
 
 if __name__ == "__main__":
