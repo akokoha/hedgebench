@@ -27,11 +27,12 @@ You need Python 3.11 or later and [uv](https://docs.astral.sh/uv/). From the
 repository root:
 
 ```bash
-uv sync --locked --extra dev
+uv sync --locked
 ```
 
-This installs the package with NumPy, SciPy, pandas, Matplotlib and pytest.
-Add `--extra docs` to build the documentation with Sphinx. The BTC data is
+This installs the package with NumPy, SciPy, pandas, Matplotlib and pytest
+(the default `dev` dependency group), so `uv run pytest` works right away.
+Add `--group docs` to build the documentation with Sphinx. The BTC data is
 included in the repository, so nothing is downloaded at run time.
 
 ## Usage
@@ -122,7 +123,7 @@ not profits available in an option market.
 
 ```bash
 uv run pytest
-uv sync --locked --extra dev --extra docs
+uv sync --locked --group docs
 uv run sphinx-build -W -b html docs docs/_build/html
 uv run sphinx-build -W -b doctest docs docs/_build/doctest
 ```
@@ -134,11 +135,11 @@ The full experiment sweep is not part of CI.
 
 ## Local verification
 
-Checked on `main` at `66a7c2e` on 2026-12-04 with Python 3.13:
+Checked on a fresh clone on 2026-12-04 with Python 3.13:
 
-- `uv sync --locked --extra dev --extra docs`, then `uv run pytest`: 258 passed.
+- `uv sync --locked`, then `uv run pytest`: 258 passed.
 - Both examples ran offline. The usage example above printed a hedging error of -0.272.
-- Sphinx HTML build with `-W`: passed with no warnings.
+- `uv sync --locked --group docs`, then the Sphinx HTML build with `-W`: passed with no warnings.
 - Sphinx doctest build with `-W`: 45 tests passed.
 
 ## Repository layout
