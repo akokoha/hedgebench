@@ -3,7 +3,7 @@ Tutorial
 
 This tutorial walks through one replay: what goes in, how cash moves, when
 orders execute and how the hedging error is defined. Every number below can
-be reproduced from the repository root after ``uv sync --extra dev``.
+be reproduced from the repository root after ``uv sync``.
 
 The setup
 ---------

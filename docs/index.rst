@@ -9,12 +9,12 @@ Getting started
 
 Use Python 3.11 or later. From the repository root::
 
-   uv sync --locked --extra dev --extra docs
+   uv sync --locked --group docs
    uv run pytest
    uv run sphinx-build -W -b html docs docs/_build/html
 
 Open ``docs/_build/html/index.html``. Tests use local data and do not download
-market prices. The README records the latest local verification results.
+market prices.
 
 Guides
 ------
