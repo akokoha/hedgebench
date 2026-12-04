@@ -21,7 +21,8 @@ jobs:
           python-version: "3.11"
       - run: uv sync --locked --extra dev
       - run: uv run pytest
-      # Add example smoke tests after B's scripts are integrated.
+      - run: uv run python examples/basic_hedging.py
+      - run: uv run python examples/historical_demo.py
 
   docs:
     runs-on: ubuntu-latest
