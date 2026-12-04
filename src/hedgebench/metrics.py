@@ -65,6 +65,22 @@ def summarize_results(result: BacktestResult) -> dict[str, float | int | str]:
     ------
     KeyError
         If a required history column is missing.
+
+    Examples
+    --------
+    Summarize a purchase and final liquidation of 0.5 units:
+
+    >>> import pandas as pd
+    >>> from hedgebench.metrics import summarize_results
+    >>> from hedgebench.types import BacktestResult
+    >>> history = pd.DataFrame({
+    ...     "spot": [100.0, 110.0], "trade_qty": [0.5, -0.5],
+    ...     "fee": [0.5, 0.55],
+    ... })
+    >>> result = BacktestResult(history, 10.0, 3.95, "manual")
+    >>> summary = summarize_results(result)
+    >>> summary["trade_count"], summary["turnover"], summary["total_fees"]
+    (2, 105.0, 1.05)
     """
     history = result.history
     return {
@@ -103,6 +119,30 @@ def plot_comparison(
         If a required history column is missing.
     OSError
         If the image or its parent directory cannot be written.
+    ValueError
+        If the requested output format is unsupported.
+
+    Examples
+    --------
+    Save a small comparison plot in a temporary directory:
+
+    >>> from pathlib import Path
+    >>> from tempfile import TemporaryDirectory
+    >>> import pandas as pd
+    >>> from hedgebench.metrics import plot_comparison
+    >>> from hedgebench.types import BacktestResult
+    >>> history = pd.DataFrame({
+    ...     "timestamp": pd.date_range("2025-02-01", periods=3,
+    ...                                freq="5min", tz="UTC"),
+    ...     "equity": [0.0, -0.5, 3.95], "position": [0.0, 0.5, 0.0],
+    ...     "cumulative_fees": [0.0, 0.5, 1.05],
+    ... })
+    >>> result = BacktestResult(history, 10.0, 3.95, "manual")
+    >>> with TemporaryDirectory() as directory:
+    ...     output = plot_comparison({"manual": result},
+    ...                              Path(directory) / "comparison.png")
+    ...     print(output.is_file() and output.stat().st_size > 0)
+    True
     """
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
