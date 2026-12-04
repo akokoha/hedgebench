@@ -36,11 +36,11 @@ All monetary metrics use quote currency. Hedging error is final cash after
 liquidation, fees and option payoff. The initial premium comes from the model,
 so results are model-conditioned hedging errors, not observed option-market profits.
 
-## Integration status
+## Examples and experiments
 
-D's shared types, metrics, tests, packaging and documentation are available.
-A's models/data loader, B's engine/examples/tutorial and C's strategies/experiments
-have not yet been added. After integration, run:
+All four modules are on `main`: models and data (`hedgebench.models`,
+`hedgebench.data`), the replay engine (`hedgebench.engine`), strategies
+(`hedgebench.strategies`) and metrics. From the repository root:
 
 ```bash
 uv run python examples/basic_hedging.py
@@ -49,22 +49,24 @@ uv run python experiments/run_experiments.py --n-paths 20 --seed 524 --output re
 uv run python experiments/run_experiments.py --n-paths 500 --seed 524 --output results
 ```
 
-The historical example will use the existing [data ZIPs](data/README.md), estimate
-volatility from January and replay February. Generated results, extracted CSVs,
-virtual environments and documentation builds are ignored by Git.
+`basic_hedging.py` replays one simulated seven-day path and needs no data.
+`historical_demo.py` estimates volatility from the January [data ZIP](data/README.md)
+and replays February. Both print a summary table and save a figure to
+`results/`. The tutorial in the documentation walks through their output.
+The 500-path reference results are committed in `experiments/reference/`.
+Generated results, extracted CSVs, virtual environments and documentation
+builds are ignored by Git.
 
-CI has `tests` and `docs` jobs for pushes/PRs to `main` and manual runs. The docs
-job builds with warnings as errors and uploads `hedgebench-docs-html`, retained
-for 30 days. Example smoke tests still need to be added when B's scripts arrive.
-Full experiments are not part of PR CI.
+CI has `tests` and `docs` jobs for pushes/PRs to `main` and manual runs. The
+tests job runs pytest and both examples. The docs job builds with warnings as
+errors and uploads `hedgebench-docs-html`, retained for 30 days. Full
+experiments are not part of PR CI.
 
 ## Local verification
 
-Checked locally on 2026-12-03 with Python 3.11.7:
+Checked on a fresh clone of `main` on 2026-12-04 with Python 3.13:
 
-- `uv run --offline --no-sync pytest`: 28 passed.
-- Sphinx HTML build with `-E -W`: passed with no warnings.
-- Sphinx doctest build with `-E -W`: 3 checks passed.
-
-End-to-end examples and experiments remain pending A/B/C.
-GitHub Actions has not been run; these changes have not been committed or pushed.
+- `uv sync --locked --extra dev --extra docs`, then `uv run pytest`: 258 passed.
+- Both examples ran offline and printed the output shown in the tutorial.
+- Sphinx HTML build with `-W`: passed with no warnings.
+- Sphinx doctest build with `-W`: 30 checks passed.
