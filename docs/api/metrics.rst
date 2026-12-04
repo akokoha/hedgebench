@@ -18,7 +18,7 @@ Run the checks from the repository root::
    uv run pytest tests/test_types.py tests/test_metrics.py
    uv run sphinx-build -W -b html docs docs/_build/html
 
-The README lists experiment commands; these need A/B/C's modules first.
+The README lists the example and experiment commands.
 
 .. automodule:: hedgebench.metrics
    :members: hedging_rmse, summarize_results, plot_comparison
