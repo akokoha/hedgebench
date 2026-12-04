@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 _SECONDS_PER_YEAR = 365 * 24 * 60 * 60
-_FIVE_MINUTES = pd.Timedelta(minutes=5)
+_FIVE_MINUTES = np.timedelta64(5, "m")
 _KLINE_COLUMNS = 12
 
 
@@ -22,7 +22,7 @@ def _intervals(timestamps: pd.Series) -> pd.Series:
     ):
         raise ValueError("timestamp must contain valid UTC-aware datetimes")
     intervals = timestamps.diff().iloc[1:]
-    if not (intervals > pd.Timedelta(0)).all():
+    if not (intervals > np.timedelta64(0, "us")).all():
         raise ValueError("timestamps must be strictly increasing (no duplicates)")
     return intervals
 
@@ -131,5 +131,5 @@ def estimate_volatility(path: pd.DataFrame) -> float:
         raise ValueError("spot prices must be positive and finite")
 
     log_returns = np.diff(np.log(spots))
-    dt_years = (interval / pd.Timedelta(seconds=1)) / _SECONDS_PER_YEAR
+    dt_years = (interval / np.timedelta64(1, "s")) / _SECONDS_PER_YEAR
     return float(log_returns.std(ddof=1) / sqrt(dt_years))

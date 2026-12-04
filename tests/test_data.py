@@ -38,7 +38,7 @@ def test_bundled_months(month, size, last, first_open):
     assert path["timestamp"].iloc[0] == pd.Timestamp(f"2025-{month:02}-01", tz="UTC")
     assert path["timestamp"].iloc[-1] == pd.Timestamp(last, tz="UTC")
     assert path["spot"].iloc[0] == pytest.approx(first_open)
-    assert (path["timestamp"].diff().iloc[1:] == pd.Timedelta(minutes=5)).all()
+    assert (path["timestamp"].diff().iloc[1:] == np.timedelta64(_STEP_US, "us")).all()
 
 
 def test_zip_uses_open_and_preserves_order(tmp_path):
