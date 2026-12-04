@@ -1,0 +1,60 @@
+{
+  "experiments": [
+    "frequency",
+    "cost",
+    "historical"
+  ],
+  "seed": 524,
+  "n_paths": 500,
+  "n_showcase_paths": 1,
+  "simulation": {
+    "s0": 100.0,
+    "strike": 100.0,
+    "mu": 0.0,
+    "sigma": 0.6,
+    "maturity_days": 7,
+    "step_minutes": 5,
+    "n_steps": 2016,
+    "dt_years": 9.512937595129377e-06,
+    "path_start": "2025-01-01 00:00:00+00:00"
+  },
+  "frequency": {
+    "every": [
+      1,
+      6,
+      12,
+      48
+    ],
+    "fee_rate": 0.0
+  },
+  "cost": {
+    "fee_rates": [
+      0.0,
+      0.0001,
+      0.0005,
+      0.001
+    ],
+    "every": [
+      1,
+      12,
+      48
+    ],
+    "thresholds": [
+      0.0,
+      0.05,
+      0.1
+    ]
+  },
+  "historical": {
+    "january_file": "BTCUSDT-5m-2025-01.zip",
+    "february_file": "BTCUSDT-5m-2025-02.zip",
+    "every": 12,
+    "threshold": 0.05,
+    "fee_rate": 0.0005,
+    "sigma_from_january": 0.5690483907972317,
+    "strike": 102429.56,
+    "first_timestamp": "2025-02-01 00:00:00+00:00",
+    "expiry_timestamp": "2025-02-28 23:55:00+00:00",
+    "n_prices": 8064
+  }
+}

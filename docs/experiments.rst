@@ -17,6 +17,11 @@ Run a quick smoke test with ``--n-paths 20``, and a single experiment with
 parameter, the seed and the number of paths, and one folder per experiment.
 Generated output stays in ``results/``, which is not committed.
 
+A small reference copy of the 500-path run is committed in
+``experiments/reference/``: ``config.json``, the three ``summary.csv`` tables
+and the main figures. Per-path tables and showcase histories are not
+committed; rerun the command above to rebuild them.
+
 Setup
 -----
 
@@ -51,7 +56,9 @@ Cost experiment
 Fee rates of 0, 1, 5 and 10 bps. These are experiment parameters, not the fees
 of any real exchange. At each fee rate the script compares periodic
 rebalancing every 1, 12 or 48 steps with band rebalancing at thresholds 0,
-0.05 and 0.10, in underlying units. Output: ``cost/summary.csv``,
+0.05 and 0.10, in underlying units. A zero band trades whenever delta moves,
+so it matches rebalancing every step, and the two lines overlap in the plot.
+Output: ``cost/summary.csv``,
 ``cost/per_path.csv`` and ``cost/rmse_and_fees_vs_fee_rate.png``.
 
 Historical demo
