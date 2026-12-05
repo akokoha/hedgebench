@@ -50,7 +50,7 @@ DATA_DIR = REPO_ROOT / "data" / "raw"
 JANUARY_FILE = DATA_DIR / "BTCUSDT-5m-2025-01.zip"
 FEBRUARY_FILE = DATA_DIR / "BTCUSDT-5m-2025-02.zip"
 
-# Simulation defaults from spec v1.3, Section 8.
+# Simulation settings.
 S0 = 100.0
 STRIKE = 100.0
 MU = 0.0
@@ -100,36 +100,13 @@ def band_spec(threshold: float) -> dict:
     }
 
 
-def no_hedge_spec() -> dict:
-    """Return the unhedged baseline strategy."""
-    return {
-        "strategy": "no_hedge",
-        "kind": "no_hedge",
-        "every": np.nan,
-        "threshold": np.nan,
-        "func": no_hedge_target,
-    }
-
-
-def frequency_strategies() -> list[dict]:
-    """Strategies compared in the frequency experiment."""
-    return [periodic_spec(every) for every in FREQUENCY_EVERY]
-
-
-def cost_strategies() -> list[dict]:
-    """Strategies compared at every fee rate in the cost experiment."""
-    return [periodic_spec(every) for every in COST_EVERY] + [
-        band_spec(threshold) for threshold in COST_THRESHOLDS
-    ]
-
-
-def historical_strategies() -> list[dict]:
-    """Strategies compared on the February 2025 BTC path."""
-    return [
-        no_hedge_spec(),
-        periodic_spec(HISTORICAL_EVERY),
-        band_spec(HISTORICAL_THRESHOLD),
-    ]
+NO_HEDGE_SPEC = {
+    "strategy": "no_hedge",
+    "kind": "no_hedge",
+    "every": np.nan,
+    "threshold": np.nan,
+    "func": no_hedge_target,
+}
 
 
 def path_frame(prices: np.ndarray, start: pd.Timestamp = PATH_START) -> pd.DataFrame:
@@ -273,25 +250,19 @@ def plot_prices(path: pd.DataFrame, strike: float, output_path: Path) -> Path:
     return output_path
 
 
-def run_frequency(paths: np.ndarray, n_showcase: int, output_dir: Path) -> pd.DataFrame:
-    """Frequency experiment: zero fees, vary ``every`` only."""
+def run_simulated(
+    paths: np.ndarray,
+    strategies: list[dict],
+    fee_rates: tuple[float, ...],
+    n_showcase: int,
+    output_dir: Path,
+) -> pd.DataFrame:
+    """Run one simulated experiment and write its per-path and summary tables."""
     output_dir.mkdir(parents=True, exist_ok=True)
-    per_path = run_batch(paths, frequency_strategies(), (0.0,), n_showcase, output_dir)
+    per_path = run_batch(paths, strategies, fee_rates, n_showcase, output_dir)
     summary = summarize_batch(per_path)
     per_path.to_csv(output_dir / "per_path.csv", index=False)
     summary.to_csv(output_dir / "summary.csv", index=False)
-    plot_frequency(summary, output_dir / "rmse_vs_interval.png")
-    return summary
-
-
-def run_cost(paths: np.ndarray, n_showcase: int, output_dir: Path) -> pd.DataFrame:
-    """Cost experiment: vary fee rate, interval and threshold on fixed paths."""
-    output_dir.mkdir(parents=True, exist_ok=True)
-    per_path = run_batch(paths, cost_strategies(), FEE_RATES, n_showcase, output_dir)
-    summary = summarize_batch(per_path)
-    per_path.to_csv(output_dir / "per_path.csv", index=False)
-    summary.to_csv(output_dir / "summary.csv", index=False)
-    plot_cost(summary, output_dir / "rmse_and_fees_vs_fee_rate.png")
     return summary
 
 
@@ -305,7 +276,12 @@ def run_historical(output_dir: Path) -> dict:
     config = HedgingConfig(strike=strike, sigma=sigma, fee_rate=HISTORICAL_FEE_RATE)
 
     results = {}
-    for spec in historical_strategies():
+    strategies = [
+        NO_HEDGE_SPEC,
+        periodic_spec(HISTORICAL_EVERY),
+        band_spec(HISTORICAL_THRESHOLD),
+    ]
+    for spec in strategies:
         result = run_backtest(
             february, config, spec["func"], strategy_name=spec["strategy"]
         )
@@ -407,9 +383,19 @@ def main(argv: list[str] | None = None) -> None:
         )
         n_showcase = min(args.showcase_paths, args.n_paths)
         if "frequency" in args.experiments:
-            run_frequency(paths, n_showcase, output / "frequency")
+            strategies = [periodic_spec(every) for every in FREQUENCY_EVERY]
+            summary = run_simulated(
+                paths, strategies, (0.0,), n_showcase, output / "frequency"
+            )
+            plot_frequency(summary, output / "frequency" / "rmse_vs_interval.png")
         if "cost" in args.experiments:
-            run_cost(paths, n_showcase, output / "cost")
+            strategies = [periodic_spec(every) for every in COST_EVERY] + [
+                band_spec(threshold) for threshold in COST_THRESHOLDS
+            ]
+            summary = run_simulated(
+                paths, strategies, FEE_RATES, n_showcase, output / "cost"
+            )
+            plot_cost(summary, output / "cost" / "rmse_and_fees_vs_fee_rate.png")
     if "historical" in args.experiments:
         config["historical"].update(run_historical(output / "historical"))
 

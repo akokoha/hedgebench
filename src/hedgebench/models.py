@@ -27,22 +27,10 @@ def _cdf(x: float) -> float:
     return 0.5 * erfc(-x / _SQRT_2)
 
 
-def _discounted_strike(strike: float, rate_tau: float) -> float:
-    if -700.0 <= rate_tau <= 700.0:
-        return strike * exp(-rate_tau)
-    exponent = log(strike) - rate_tau
-    try:
-        return exp(exponent)
-    except OverflowError:
-        return float("inf")
-
-
 def _standardized_moneyness(
     spot: float, strike: float, rate_tau: float, total_vol: float
 ) -> float:
-    ratio = spot / strike
-    log_moneyness = log(ratio) if 0.0 < ratio < float("inf") else log(spot) - log(strike)
-    return (log_moneyness + rate_tau) / total_vol
+    return (log(spot / strike) + rate_tau) / total_vol
 
 
 def bs_price(
@@ -80,6 +68,8 @@ def bs_price(
     ValueError
         If any input is nonfinite, spot or strike is not positive, tau or
         sigma is negative, or option_type is invalid.
+    OverflowError
+        If the discount factor overflows at an extreme negative rate.
 
     Examples
     --------
@@ -91,8 +81,8 @@ def bs_price(
     call = option_type == "call"
     rate_tau = rate * tau
     total_vol = sigma * sqrt(tau)
-    discounted_strike = _discounted_strike(strike, rate_tau)
-    if total_vol == 0.0 or not isfinite(discounted_strike):
+    discounted_strike = strike * exp(-rate_tau)
+    if total_vol == 0.0:
         intrinsic = spot - discounted_strike
         return float(max(intrinsic if call else -intrinsic, 0.0))
 
@@ -140,6 +130,8 @@ def bs_delta(
     ValueError
         If any input is nonfinite, spot or strike is not positive, tau or
         sigma is negative, or option_type is invalid.
+    OverflowError
+        If the discount factor overflows in the zero-volatility case.
 
     Examples
     --------
@@ -152,7 +144,7 @@ def bs_delta(
     rate_tau = rate * tau
     total_vol = sigma * sqrt(tau)
     if total_vol == 0.0:
-        boundary = _discounted_strike(strike, rate_tau)
+        boundary = strike * exp(-rate_tau)
         if spot == boundary:
             return 0.5 if call else -0.5
         if call:
@@ -199,8 +191,7 @@ def simulate_gbm(
     Raises
     ------
     ValueError
-        If a parameter does not meet the requirements above, or the
-        simulation produces prices outside the positive finite range.
+        If a parameter does not meet the requirements above.
 
     Examples
     --------
@@ -217,22 +208,15 @@ def simulate_gbm(
         if isinstance(value, bool) or not isinstance(value, Integral) or value < minimum:
             raise ValueError(f"{name} must be an integer >= {minimum}")
 
-    rng = np.random.default_rng(int(seed))
     paths = np.empty((n_paths, n_steps + 1))
     paths[:, 0] = s0
-    future = paths[:, 1:]
-    with np.errstate(over="ignore", under="ignore", invalid="ignore"):
-        if sigma == 0.0:
-            future[:] = (mu * dt_years) * np.arange(1, n_steps + 1)
-        else:
-            step_vol = sigma * sqrt(dt_years)
-            step_drift = mu * dt_years - 0.5 * step_vol * step_vol
-            future[:] = rng.standard_normal(size=future.shape)
-            future *= step_vol
-            future += step_drift
-            np.cumsum(future, axis=1, out=future)
-        np.exp(future, out=future)
-        future *= s0
-    if not np.isfinite(future).all() or (future <= 0.0).any():
-        raise ValueError("simulated prices must be positive and finite")
+    if sigma == 0.0:
+        log_growth = (mu * dt_years) * np.arange(1, n_steps + 1)
+    else:
+        rng = np.random.default_rng(int(seed))
+        step_vol = sigma * sqrt(dt_years)
+        step_drift = mu * dt_years - 0.5 * step_vol * step_vol
+        shocks = rng.standard_normal((n_paths, n_steps))
+        log_growth = np.cumsum(step_vol * shocks + step_drift, axis=1)
+    paths[:, 1:] = s0 * np.exp(log_growth)
     return paths
