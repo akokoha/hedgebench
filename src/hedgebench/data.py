@@ -56,13 +56,10 @@ def load_binance_klines(path: str | Path) -> pd.DataFrame:
     opens = []
     try:
         with ZipFile(path) as archive:
-            members = [
-                member for member in archive.infolist()
-                if not member.is_dir() and member.filename.lower().endswith(".csv")
-            ]
+            members = [name for name in archive.namelist() if name.lower().endswith(".csv")]
             if len(members) != 1:
                 raise ValueError("expected exactly one CSV in the Binance ZIP")
-            with archive.open(members[0]) as raw, TextIOWrapper(raw, encoding="utf-8") as source:
+            with TextIOWrapper(archive.open(members[0]), encoding="utf-8", newline="") as source:
                 for number, row in enumerate(csv.reader(source, strict=True), start=1):
                     if len(row) != _KLINE_COLUMNS:
                         raise ValueError(f"row {number}: expected {_KLINE_COLUMNS} kline columns")
@@ -113,7 +110,7 @@ def estimate_volatility(path: pd.DataFrame) -> float:
         or not equally spaced, or prices are not positive finite numbers.
     """
     if (
-        not isinstance(path, pd.DataFrame) or not path.columns.is_unique
+        not path.columns.is_unique
         or not {"timestamp", "spot"}.issubset(path.columns) or len(path) < 3
     ):
         raise ValueError("path must contain timestamp and spot columns and at least three rows")
@@ -123,10 +120,7 @@ def estimate_volatility(path: pd.DataFrame) -> float:
         raise ValueError("volatility estimation requires equally spaced timestamps")
     if pd.api.types.is_complex_dtype(path["spot"]):
         raise ValueError("spot prices must be real numbers")
-    try:
-        spots = path["spot"].to_numpy(dtype=float)
-    except (TypeError, ValueError, OverflowError) as exc:
-        raise ValueError("spot prices must be numeric") from exc
+    spots = path["spot"].to_numpy(dtype=float)
     if not np.isfinite(spots).all() or (spots <= 0.0).any():
         raise ValueError("spot prices must be positive and finite")
 
